@@ -35,9 +35,6 @@ class Media3Engine(context: Context) : PlayerEngine {
 
     private var firstFrame = false
     private var audioAdvancing = false
-    private var dropped = 0
-    private var videoDecoder: String? = null
-    private var audioDecoder: String? = null
 
     init {
         player.addAnalyticsListener(object : AnalyticsListener {
@@ -47,15 +44,6 @@ class Media3Engine(context: Context) : PlayerEngine {
             override fun onAudioPositionAdvancing(t: AnalyticsListener.EventTime, startedAtMs: Long) {
                 audioAdvancing = true
             }
-            override fun onDroppedVideoFrames(t: AnalyticsListener.EventTime, count: Int, elapsedMs: Long) {
-                dropped += count
-            }
-            override fun onVideoDecoderInitialized(t: AnalyticsListener.EventTime, name: String, atMs: Long, durationMs: Long) {
-                videoDecoder = name
-            }
-            override fun onAudioDecoderInitialized(t: AnalyticsListener.EventTime, name: String, atMs: Long, durationMs: Long) {
-                audioDecoder = name
-            }
         })
     }
 
@@ -64,19 +52,16 @@ class Media3Engine(context: Context) : PlayerEngine {
     override val durationMs get() = player.duration.takeIf { it != C.TIME_UNSET } ?: 0L
 
     override val isEnded get() = player.playbackState == Player.STATE_ENDED
-    override val isPreparing get() = player.playbackState == Player.STATE_BUFFERING && !firstFrame && !audioAdvancing
+    override val hasOutput get() = firstFrame || audioAdvancing
+    override val error get() = player.playerError?.errorCodeName?.removePrefix("ERROR_CODE_")
 
-    override fun open(uri: Uri, startMs: Long, muted: Boolean) {
-        player.volume = if (muted) 0f else 1f
+    override fun open(uri: Uri, startMs: Long, paused: Boolean) {
         player.setMediaItem(MediaItem.fromUri(uri), startMs)
+        player.playWhenReady = !paused
         player.prepare()
-        player.play()
     }
 
-    override fun play() {
-        if (player.playbackState == Player.STATE_ENDED) player.seekTo(0)
-        player.play()
-    }
+    override fun play() = player.play()
     override fun pause() = player.pause()
     override fun seekTo(ms: Long) = player.seekTo(ms)
 
@@ -112,46 +97,25 @@ class Media3Engine(context: Context) : PlayerEngine {
     private fun codecOf(f: Format): String =
         if (f.sampleMimeType == MimeTypes.APPLICATION_MEDIA3_CUES) f.codecs.orEmpty() else f.sampleMimeType.orEmpty()
 
-    private fun hasAss() = formats(C.TRACK_TYPE_TEXT).any { codecOf(it) == MimeTypes.TEXT_SSA }
+    override val hasAss get() = formats(C.TRACK_TYPE_TEXT).any { codecOf(it) == MimeTypes.TEXT_SSA }
 
-    override fun observe(): Observation {
-        val tracks = player.currentTracks
-        val v = formats(C.TRACK_TYPE_VIDEO).firstOrNull()
-        val a = formats(C.TRACK_TYPE_AUDIO).firstOrNull()
-        return Observation(
-            hasVideo = tracks.containsType(C.TRACK_TYPE_VIDEO),
-            hasAudio = tracks.containsType(C.TRACK_TYPE_AUDIO),
-            videoOk = firstFrame,
-            audioOk = audioAdvancing,
-            hasAss = hasAss(),
-            detail = listOfNotNull(
-                v?.let { "映像 ${codecOf(it)} ${it.width}x${it.height}" + (videoDecoder?.let { d -> " [$d]" } ?: "") },
-                a?.let { "音声 ${codecOf(it)}" + (audioDecoder?.let { d -> " [$d]" } ?: "") },
-            ).joinToString("、"),
-            droppedFrames = dropped,
-            error = player.playerError?.let { it.errorCodeName.removePrefix("ERROR_CODE_") },
-        )
-    }
-
-    fun fallbackReason(looksLikeVideo: Boolean): String? {
+    fun fallbackReason(): String? {
         val code = player.playerError?.errorCode
         val tracks = player.currentTracks
         fun unsupported(type: Int) = tracks.containsType(type) && !tracks.isTypeSupported(type, true)
-        return Judge.fallbackReason(
+        return Rules.fallbackReason(
             // 3xxx は解析、4xxx はデコードの失敗。2xxx（読み込みの失敗）は libVLC でも直らないので切り替えない。
             decodingFailed = code != null && code in PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED until 5000,
             tracksKnown = !tracks.isEmpty,
             hasVideo = tracks.containsType(C.TRACK_TYPE_VIDEO),
-            looksLikeVideo = looksLikeVideo,
             videoUnsupported = unsupported(C.TRACK_TYPE_VIDEO),
             audioUnsupported = unsupported(C.TRACK_TYPE_AUDIO),
-            hasAss = hasAss(),
+            hasAss = hasAss,
         )
     }
 
-    override fun release(done: () -> Unit) {
+    override fun release() {
         playerView.player = null
         player.release()
-        done()
     }
 }

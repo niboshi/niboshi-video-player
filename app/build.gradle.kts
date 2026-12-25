@@ -10,11 +10,11 @@ android {
     compileSdk { version = release(37) { minorApiLevel = 2 } }
 
     defaultConfig {
-        applicationId = "app.localplayer.prototype"
+        applicationId = "app.localplayer"
         minSdk = 31
         targetSdk = 37
         versionCode = 1
-        versionName = "0.1"
+        versionName = "1.0"
         // Pixel 9 Pro は arm64-v8a。エミュレーターで試すときは -Pabi=x86_64 を付ける。
         ndk { abiFilters += providers.gradleProperty("abi").getOrElse("arm64-v8a") }
     }

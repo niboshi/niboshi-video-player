@@ -10,7 +10,7 @@
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@drawable/ic_launcher"
-        android:label="再生テスト"
+        android:label="動画プレイヤー"
         android:theme="@style/AppTheme">
         <activity
             android:name=".MainActivity"

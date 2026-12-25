@@ -12,13 +12,15 @@ interface PlayerEngine {
     val kind: EngineKind
     val view: View
     val isPlaying: Boolean
+    val isEnded: Boolean
+    /** 映像か音が実際に出たか。 */
+    val hasOutput: Boolean
     val positionMs: Long
     val durationMs: Long
-    val isEnded: Boolean
-    /** 再生を始める前の準備中。判定の制限時間に数えない。 */
-    val isPreparing: Boolean
+    val hasAss: Boolean
+    val error: String?
 
-    fun open(uri: Uri, startMs: Long = 0, muted: Boolean = false)
+    fun open(uri: Uri, startMs: Long, paused: Boolean)
     fun play()
     fun pause()
     fun seekTo(ms: Long)
@@ -27,7 +29,5 @@ interface PlayerEngine {
     fun selectAudio(id: String)
     /** null は字幕なし。 */
     fun selectSubtitle(id: String?)
-    fun observe(): Observation
-    /** 後片付けが終わったら、メインスレッドで done を呼ぶ。 */
-    fun release(done: () -> Unit = {})
+    fun release()
 }
