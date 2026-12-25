@@ -40,11 +40,10 @@ Android が標準で再生を保証しない形式も扱う、個人用の動画
 リポジトリのフォルダで実行します。Windows では `./gradlew` を `.\gradlew.bat` に読み替えてください。
 
 ```sh
-./gradlew assembleRelease
-adb install -r app/build/outputs/apk/release/app-release.apk
+./gradlew installRelease
 ```
 
-`Success` と出たら、スマホで「再生テスト」を開きます。更新するときも同じ手順です。
+ビルドから adb でのインストールまでを続けて行います。`BUILD SUCCESSFUL` と出たら、スマホで「再生テスト」を開きます。更新するときも同じ手順です。
 
 ### うまくいかないとき
 
@@ -54,7 +53,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
   adb uninstall app.localplayer.prototype
   ```
 
-- **`more than one device/emulator`**：`adb devices` で出た番号を指定し、`adb -s <番号> install -r …` とします。
+- **端末が複数つながっている**：`installRelease` はつながっている端末すべてに入れようとします。1 台だけに入れるときは、`adb devices` で出た番号を環境変数 `ANDROID_SERIAL` に設定してから実行します。
 - **`INSTALL_FAILED_NO_MATCHING_ABIS`**：arm64 以外の端末です。x86_64 のエミュレーターなら、ビルド時に `-Pabi=x86_64` を付けます。
 
 ## 使い方
