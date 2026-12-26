@@ -107,6 +107,9 @@ class Library(private val context: Context) {
         )
     }
 
+    /** 別のアプリから渡された動画。一覧には加えない。 */
+    fun itemOf(uri: Uri) = Item(uri.toString(), nameOf(uri))
+
     private fun nameOf(uri: Uri): String = runCatching {
         resolver.query(uri, arrayOf(Document.COLUMN_DISPLAY_NAME), null, null, null)
             ?.use { if (it.moveToFirst()) it.getString(0) else null }
