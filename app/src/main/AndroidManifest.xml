@@ -10,7 +10,7 @@
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@drawable/ic_launcher"
-        android:label="再生テスト"
+        android:label="動画プレイヤー"
         android:theme="@style/AppTheme">
         <activity
             android:name=".MainActivity"
@@ -19,6 +19,29 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <!-- 別のアプリで選んだ動画の再生。一覧とは別のタスクで開き、戻ると元のアプリに帰る。 -->
+        <activity
+            android:name=".OpenActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
+            android:exported="true"
+            android:taskAffinity="">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <!-- Web 上の動画（http）は受け付けない。 -->
+                <data android:scheme="content" />
+                <data android:mimeType="video/*" />
+                <!-- 動画でも video/ で始まらない種類として渡される形式。 -->
+                <data android:mimeType="application/vnd.rn-realmedia" />
+                <data android:mimeType="application/vnd.rn-realmedia-vbr" />
+                <data android:mimeType="application/vnd.ms-asf" />
+                <data android:mimeType="application/x-matroska" />
+                <data android:mimeType="application/ogg" />
+                <data android:mimeType="application/mxf" />
+                <!-- Android が種類を知らないファイル。古い動画はこれで渡されることがある。 -->
+                <data android:mimeType="application/octet-stream" />
             </intent-filter>
         </activity>
     </application>
